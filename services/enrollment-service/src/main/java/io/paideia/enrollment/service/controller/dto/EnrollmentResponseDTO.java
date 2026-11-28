@@ -5,12 +5,5 @@ import java.util.UUID;
 
 import io.paideia.enrollment.service.enums.EnrollmentStatus;
 
-public record EnrollmentResponseDTO(
-        UUID id,
-        UUID courseId,
-        UUID studentId,
-        EnrollmentStatus status,
-        UUID paymentId,
-        OffsetDateTime createdAt,
-        OffsetDateTime updatedAt
-) {}
+public record EnrollmentResponseDTO(UUID id, UUID courseId, UUID studentId, EnrollmentStatus status, UUID paymentId, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+}

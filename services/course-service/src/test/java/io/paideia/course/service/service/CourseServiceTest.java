@@ -43,11 +43,7 @@ class CourseServiceTest {
 
     @Test
     void createPersistsCourseWhenTitleIsAvailable() {
-        var request = new CourseRequestDTO(
-                "Spring Boot desde cero",
-                "Construccion de APIs REST con Spring Boot.",
-                new BigDecimal("79.99"),
-                CourseStatus.PUBLISHED);
+        var request = new CourseRequestDTO("Spring Boot desde cero", "Construccion de APIs REST con Spring Boot.", new BigDecimal("79.99"), CourseStatus.PUBLISHED);
 
         when(courseRepository.existsByTitle(request.title())).thenReturn(false);
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(invocation -> {
@@ -67,27 +63,17 @@ class CourseServiceTest {
 
     @Test
     void createRejectsDuplicateTitle() {
-        var request = new CourseRequestDTO(
-                "Spring Boot desde cero",
-                "Duplicado",
-                new BigDecimal("79.99"),
-                CourseStatus.PUBLISHED);
+        var request = new CourseRequestDTO("Spring Boot desde cero", "Duplicado", new BigDecimal("79.99"), CourseStatus.PUBLISHED);
 
         when(courseRepository.existsByTitle(request.title())).thenReturn(true);
 
-        assertThatThrownBy(() -> courseService.create(request))
-                .isInstanceOf(CourseTitleConflictException.class);
+        assertThatThrownBy(() -> courseService.create(request)).isInstanceOf(CourseTitleConflictException.class);
     }
 
     @Test
     void findByIdReturnsCourseWhenItExists() {
         UUID courseId = UUID.fromString("11111111-0000-0000-0000-000000000002");
-        var existing = CourseEntity.builder()
-                .id(courseId)
-                .title("Spring Boot avanzado")
-                .description("APIs REST, testing y despliegue.")
-                .price(new BigDecimal("129.99"))
-                .status(CourseStatus.PUBLISHED)
+        var existing = CourseEntity.builder().id(courseId).title("Spring Boot avanzado").description("APIs REST, testing y despliegue.").price(new BigDecimal("129.99")).status(CourseStatus.PUBLISHED)
                 .build();
 
         when(courseRepository.findById(courseId)).thenReturn(Optional.of(existing));
@@ -105,27 +91,16 @@ class CourseServiceTest {
 
         when(courseRepository.findById(courseId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> courseService.findById(courseId))
-                .isInstanceOf(CourseNotFoundException.class);
+        assertThatThrownBy(() -> courseService.findById(courseId)).isInstanceOf(CourseNotFoundException.class);
     }
 
     @Test
     void findAllReturnsPagedResults() {
         var courses = List.of(
-                CourseEntity.builder()
-                        .id(UUID.fromString("11111111-0000-0000-0000-000000000101"))
-                        .title("Introducción a Java")
-                        .description("Curso publicado.")
-                        .price(new BigDecimal("50.00"))
-                        .status(CourseStatus.PUBLISHED)
-                        .build(),
-                CourseEntity.builder()
-                        .id(UUID.fromString("11111111-0000-0000-0000-000000000102"))
-                        .title("Spring Boot")
-                        .description("Curso de Spring.")
-                        .price(new BigDecimal("79.99"))
-                        .status(CourseStatus.DRAFT)
-                        .build());
+                CourseEntity.builder().id(UUID.fromString("11111111-0000-0000-0000-000000000101")).title("Introducción a Java").description("Curso publicado.").price(new BigDecimal("50.00"))
+                        .status(CourseStatus.PUBLISHED).build(),
+                CourseEntity.builder().id(UUID.fromString("11111111-0000-0000-0000-000000000102")).title("Spring Boot").description("Curso de Spring.").price(new BigDecimal("79.99"))
+                        .status(CourseStatus.DRAFT).build());
 
         var pageable = PageRequest.of(0, 10);
         var page = new PageImpl<>(courses, pageable, courses.size());

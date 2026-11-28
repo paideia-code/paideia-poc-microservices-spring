@@ -18,31 +18,14 @@ public class ContentMapper {
 
     public ContentEntity toEntity(ContentUploadCommand command) {
         UUID id = UUID.randomUUID();
-        return ContentEntity.builder()
-                .id(id)
-                .courseId(command.courseId())
-                .filename(command.filename())
-                .contentType(command.contentType())
-                .sizeBytes((long) command.fileBytes().length)
-                .storageKey(storageKey(command.courseId(), id, command.filename()))
-                .fileBytes(command.fileBytes())
-                .description(command.description())
-                .metadata(metadata(command.metadata()))
-                .createdAt(Instant.now())
-                .build();
+        return ContentEntity.builder().id(id).courseId(command.courseId()).filename(command.filename()).contentType(command.contentType()).sizeBytes((long) command.fileBytes().length)
+                .storageKey(storageKey(command.courseId(), id, command.filename())).fileBytes(command.fileBytes()).description(command.description()).metadata(metadata(command.metadata()))
+                .createdAt(Instant.now()).build();
     }
 
     public ContentResponseDTO toResponse(ContentEntity entity) {
-        return new ContentResponseDTO(
-                entity.getId(),
-                entity.getCourseId(),
-                entity.getFilename(),
-                entity.getContentType(),
-                entity.getSizeBytes(),
-                entity.getDescription(),
-                metadata(entity.getMetadata()),
-                OffsetDateTime.ofInstant(entity.getCreatedAt(), ZoneOffset.UTC)
-        );
+        return new ContentResponseDTO(entity.getId(), entity.getCourseId(), entity.getFilename(), entity.getContentType(), entity.getSizeBytes(), entity.getDescription(),
+                metadata(entity.getMetadata()), OffsetDateTime.ofInstant(entity.getCreatedAt(), ZoneOffset.UTC));
     }
 
     private Map<String, Object> metadata(Map<String, Object> metadata) {

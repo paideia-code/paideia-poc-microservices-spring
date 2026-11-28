@@ -48,15 +48,8 @@ public class CreateContentsStepDefinitions {
 
     @When("el administrador registra un material con nombre {string} y metadata flexible")
     public void elAdministradorRegistraUnMaterialConNombreYMetadataFlexible(String filename) {
-        var command = new ContentUploadCommand(
-                courseId,
-                filename,
-                "application/pdf",
-                "PDF bytes".getBytes(StandardCharsets.UTF_8),
-                "Material base",
-                Map.<String, Object>of(
-                        "kind", "syllabus",
-                        "pages", 12));
+        var command = new ContentUploadCommand(courseId, filename, "application/pdf", "PDF bytes".getBytes(StandardCharsets.UTF_8), "Material base",
+                Map.<String, Object>of("kind", "syllabus", "pages", 12));
 
         when(contentRepository.save(any(ContentEntity.class))).thenAnswer(invocation -> {
             ContentEntity entity = invocation.getArgument(0);
@@ -72,9 +65,7 @@ public class CreateContentsStepDefinitions {
         assertThat(response).isNotNull();
         assertThat(response.courseId()).isEqualTo(courseId);
         assertThat(response.filename()).isEqualTo("introduccion.pdf");
-        assertThat(response.metadata())
-                .containsEntry("kind", "syllabus")
-                .containsEntry("pages", 12);
+        assertThat(response.metadata()).containsEntry("kind", "syllabus").containsEntry("pages", 12);
         verify(contentRepository).save(any(ContentEntity.class));
     }
 }

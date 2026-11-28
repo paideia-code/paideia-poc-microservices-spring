@@ -4,6 +4,5 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 
-public record EnrollmentRequestDTO(
-        @NotNull UUID courseId
-) {}
+public record EnrollmentRequestDTO(@NotNull UUID courseId) {
+}

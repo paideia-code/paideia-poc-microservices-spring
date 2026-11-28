@@ -2,7 +2,6 @@ package io.paideia.enrollment.service.service.mapper;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -13,15 +12,7 @@ import io.paideia.enrollment.service.model.entity.EnrollmentEntity;
 public class EnrollmentMapper {
 
     public EnrollmentResponseDTO toResponse(EnrollmentEntity entity) {
-        return new EnrollmentResponseDTO(
-                entity.getId(),
-                entity.getCourseId(),
-                entity.getStudentId(),
-                entity.getStatus(),
-                entity.getPaymentId(),
-                entity.getCreatedAt(),
-                entity.getUpdatedAt()
-        );
+        return new EnrollmentResponseDTO(entity.getId(), entity.getCourseId(), entity.getStudentId(), entity.getStatus(), entity.getPaymentId(), entity.getCreatedAt(), entity.getUpdatedAt());
     }
 
     public List<EnrollmentResponseDTO> toResponse(List<EnrollmentEntity> entities) {

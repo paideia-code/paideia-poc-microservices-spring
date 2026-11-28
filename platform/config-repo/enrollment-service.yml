@@ -1,4 +1,10 @@
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 2s
+      timeout: 2s
   datasource:
     url: ${ENROLLMENT_DB_URL:jdbc:postgresql://localhost:15432/enrollment}
     username: ${ENROLLMENT_DB_USER:enrollment}
@@ -13,16 +19,66 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
+      acks: all
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       properties:
         "[spring.json.add.type.headers]": false
+        "[max.block.ms]": 3000
+        "[request.timeout.ms]": 3000
+        "[delivery.timeout.ms]": 5000
+    template:
+      observation-enabled: true
+
+  http:
+    serviceclient:
+      courses:
+        base-url: ${COURSE_SERVICE_URL:http://localhost:8081}
+        connect-timeout: 1s
+        read-timeout: 3s
+      payments:
+        base-url: ${PAYMENT_SERVICE_URL:http://localhost:8083}
+        connect-timeout: 1s
+        read-timeout: 3s
+  cloud:
+    circuitbreaker:
+      http-services:
+        enabled: false
 
 server:
   port: ${ENROLLMENT_SERVICE_PORT:8082}
 
-clients:
-  course-service:
-    url: ${COURSE_SERVICE_URL:http://localhost:8081}
-  payment-service:
-    url: ${PAYMENT_SERVICE_URL:http://localhost:8083}
+enrollments:
+  idempotency:
+    ttl: ${ENROLLMENT_IDEMPOTENCY_TTL:24h}
+  outbox:
+    poll-interval: 2s
+    max-attempts: 5
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      courses:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 20s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        ignore-exceptions:
+          - org.springframework.web.client.HttpClientErrorException
+          - io.github.resilience4j.bulkhead.BulkheadFullException
+  retry:
+    instances:
+      courses:
+        max-attempts: 3
+        wait-duration: 500ms
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+  bulkhead:
+    instances:
+      courses:
+        max-concurrent-calls: 2
+        max-wait-duration: 0ms

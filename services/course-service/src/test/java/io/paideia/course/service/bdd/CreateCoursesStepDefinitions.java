@@ -79,7 +79,7 @@ public class CreateCoursesStepDefinitions {
     public void elAdministradorRegistraOtroCursoConTitulo(String title) {
         createCourse(title, new BigDecimal("149.99"), CourseStatus.PUBLISHED);
     }
-    
+
     @Then("la plataforma rechaza la operación por título duplicado")
     public void laPlataformaRechazaLaOperacionPorTituloDuplicado() {
         assertThat(error).isInstanceOf(CourseTitleConflictException.class);
@@ -96,7 +96,6 @@ public class CreateCoursesStepDefinitions {
     public void laPlataformaRechazaLaOperacionPorPrecioInvalido() {
         assertThat(error).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("precio");
     }
-
 
     private void createCourse(String title, BigDecimal price, CourseStatus status) {
         try {

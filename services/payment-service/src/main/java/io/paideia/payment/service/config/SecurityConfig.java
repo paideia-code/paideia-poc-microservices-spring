@@ -24,11 +24,8 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(this::extractAuthorities);
-        http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health", "/actuator/metrics", "/actuator/prometheus").permitAll()
-                .requestMatchers(HttpMethod.GET, "/payments/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.POST, "/payments").hasRole("STUDENT")
-                .anyRequest().authenticated())
+        http.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health", "/actuator/metrics", "/actuator/prometheus").permitAll().requestMatchers(HttpMethod.GET, "/payments/**")
+                .hasRole("ADMIN").requestMatchers(HttpMethod.POST, "/payments").hasRole("STUDENT").anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)));
         return http.build();
     }

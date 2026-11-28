@@ -15,20 +15,30 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import java.time.Duration;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+
+import io.paideia.enrollment.service.idempotency.IdempotencyFilter;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper, StringRedisTemplate redis, @Value("${enrollments.idempotency.ttl:24h}") Duration ttl) throws Exception {
+
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(this::extractAuthorities);
-        http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health", "/actuator/metrics", "/actuator/prometheus").permitAll()
-                .requestMatchers(HttpMethod.POST, "/enrollments/**").hasRole("STUDENT")
-                .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)));
+
+        http.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health", "/actuator/metrics", "/actuator/prometheus").permitAll().requestMatchers(HttpMethod.POST, "/enrollments/**")
+                .hasRole("STUDENT").anyRequest().authenticated()).oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)));
+
+        http.addFilterAfter(new IdempotencyFilter(objectMapper, redis, ttl), AuthorizationFilter.class);
+
         return http.build();
     }
 

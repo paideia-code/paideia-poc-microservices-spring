@@ -38,31 +38,18 @@ class ContentServiceTest {
 
     @BeforeEach
     void setUp() {
-        contentService = new ContentService(
-                contentRepository,
-                new ContentMapper(),
-                enrollmentAccessClient);
+        contentService = new ContentService(contentRepository, new ContentMapper(), enrollmentAccessClient);
     }
 
     @Test
     void createPersistsUploadedCourseContent() {
         UUID courseId = UUID.fromString("11111111-0000-0000-0000-000000000001");
         byte[] fileBytes = "PDF bytes".getBytes(StandardCharsets.UTF_8);
-        var command = new ContentUploadCommand(
-                courseId,
-                "intro.pdf",
-                "application/pdf",
-                fileBytes,
-                "Intro",
-                Map.<String, Object>of(
-                        "lessonNumber", 1,
-                        "pages", 12,
-                        "kind", "syllabus"));
+        var command = new ContentUploadCommand(courseId, "intro.pdf", "application/pdf", fileBytes, "Intro", Map.<String, Object>of("lessonNumber", 1, "pages", 12, "kind", "syllabus"));
 
         when(contentRepository.save(any(ContentEntity.class))).thenAnswer(invocation -> {
             ContentEntity entity = invocation.getArgument(0);
-            assertThat(entity.getStorageKey())
-                    .isEqualTo("courses/%s/contents/%s/intro.pdf".formatted(courseId, entity.getId()));
+            assertThat(entity.getStorageKey()).isEqualTo("courses/%s/contents/%s/intro.pdf".formatted(courseId, entity.getId()));
             entity.setCreatedAt(Instant.parse("2026-01-01T00:00:00Z"));
             return entity;
         });
@@ -72,10 +59,7 @@ class ContentServiceTest {
         assertThat(response.courseId()).isEqualTo(courseId);
         assertThat(response.filename()).isEqualTo("intro.pdf");
         assertThat(response.sizeBytes()).isEqualTo((long) fileBytes.length);
-        assertThat(response.metadata())
-                .containsEntry("lessonNumber", 1)
-                .containsEntry("pages", 12)
-                .containsEntry("kind", "syllabus");
+        assertThat(response.metadata()).containsEntry("lessonNumber", 1).containsEntry("pages", 12).containsEntry("kind", "syllabus");
         assertThat(response.createdAt().toInstant()).isEqualTo(Instant.parse("2026-01-01T00:00:00Z"));
         assertThat(response.createdAt().getOffset()).isEqualTo(ZoneOffset.UTC);
     }
@@ -83,49 +67,25 @@ class ContentServiceTest {
     @Test
     void createRejectsEmptyFile() {
         UUID courseId = UUID.fromString("11111111-0000-0000-0000-000000000001");
-        var command = new ContentUploadCommand(
-                courseId,
-                "empty.pdf",
-                "application/pdf",
-                new byte[0],
-                "Empty",
-                Map.of());
+        var command = new ContentUploadCommand(courseId, "empty.pdf", "application/pdf", new byte[0], "Empty", Map.of());
 
-        assertThatThrownBy(() -> contentService.create(command))
-                .isInstanceOf(InvalidContentUploadException.class)
-                .hasMessage("Content file is required");
+        assertThatThrownBy(() -> contentService.create(command)).isInstanceOf(InvalidContentUploadException.class).hasMessage("Content file is required");
     }
 
     @Test
     void createRejectsFileOverFiveMb() {
         UUID courseId = UUID.fromString("11111111-0000-0000-0000-000000000001");
-        var command = new ContentUploadCommand(
-                courseId,
-                "big.pdf",
-                "application/pdf",
-                new byte[(5 * 1024 * 1024) + 1],
-                "Big",
-                Map.of());
+        var command = new ContentUploadCommand(courseId, "big.pdf", "application/pdf", new byte[(5 * 1024 * 1024) + 1], "Big", Map.of());
 
-        assertThatThrownBy(() -> contentService.create(command))
-                .isInstanceOf(InvalidContentUploadException.class)
-                .hasMessage("Content file exceeds 5 MB limit");
+        assertThatThrownBy(() -> contentService.create(command)).isInstanceOf(InvalidContentUploadException.class).hasMessage("Content file exceeds 5 MB limit");
     }
 
     @Test
     void findPurchasedCourseContentsReturnsContentsWhenStudentIsEnrolled() {
         UUID courseId = UUID.fromString("11111111-0000-0000-0000-000000000001");
-        var content = ContentEntity.builder()
-                .id(UUID.fromString("22222222-0000-0000-0000-000000000001"))
-                .courseId(courseId)
-                .filename("intro.pdf")
-                .contentType("application/pdf")
-                .sizeBytes(100L)
-                .storageKey("courses/%s/contents/22222222-0000-0000-0000-000000000001/intro.pdf".formatted(courseId))
-                .description("Intro")
-                .metadata(Map.<String, Object>of("pages", 12))
-                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .build();
+        var content = ContentEntity.builder().id(UUID.fromString("22222222-0000-0000-0000-000000000001")).courseId(courseId).filename("intro.pdf").contentType("application/pdf").sizeBytes(100L)
+                .storageKey("courses/%s/contents/22222222-0000-0000-0000-000000000001/intro.pdf".formatted(courseId)).description("Intro").metadata(Map.<String, Object>of("pages", 12))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z")).build();
 
         when(enrollmentAccessClient.canAccessContent(courseId)).thenReturn(true);
         when(contentRepository.findByCourseId(courseId)).thenReturn(List.of(content));
@@ -143,7 +103,6 @@ class ContentServiceTest {
 
         when(enrollmentAccessClient.canAccessContent(courseId)).thenReturn(false);
 
-        assertThatThrownBy(() -> contentService.findPurchasedCourseContents(courseId))
-                .isInstanceOf(ContentAccessDeniedException.class);
+        assertThatThrownBy(() -> contentService.findPurchasedCourseContents(courseId)).isInstanceOf(ContentAccessDeniedException.class);
     }
 }

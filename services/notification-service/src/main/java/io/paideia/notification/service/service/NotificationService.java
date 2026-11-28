@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import io.paideia.notification.service.controller.dto.NotificationRequestDTO;
 import io.paideia.notification.service.controller.dto.NotificationResponseDTO;
 import io.paideia.notification.service.enums.NotificationStatus;
+import io.paideia.notification.service.exception.custom.InvalidNotificationException;
+import io.paideia.notification.service.exception.custom.NotificationDeliveryException;
 import io.paideia.notification.service.exception.custom.NotificationNotFoundException;
 import io.paideia.notification.service.model.repository.NotificationRepository;
 import io.paideia.notification.service.service.mapper.NotificationMapper;
@@ -27,29 +29,26 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationMapper notificationMapper;
     private final JavaMailSender mailSender;
-    
+
     @Value("${spring.mail.username}")
     private String fromEmail;
 
     @Transactional(readOnly = true)
     public NotificationResponseDTO findById(UUID id) {
-        return notificationRepository.findById(id)
-                .map(notificationMapper::toResponse)
-                .orElseThrow(() -> new NotificationNotFoundException(id));
+        return notificationRepository.findById(id).map(notificationMapper::toResponse).orElseThrow(() -> new NotificationNotFoundException(id));
     }
 
     @Transactional
     public NotificationResponseDTO create(NotificationRequestDTO dto, UUID studentId, String email) {
 
-        /* Notifications persistance */
-        var notification = notificationRepository.save(notificationMapper.toEntity(dto, studentId, email));
-
         /* ToEmail Validation */
         if (email == null || email.isBlank()) {
-            log.warn("event=notification.email.missing notificationId={} studentId={} status=FAILED", notification.getId(), studentId);
-            notification.setStatus(NotificationStatus.FAILED);
-            return notificationMapper.toResponse(notificationRepository.save(notification));
+            log.warn("event=notification.email.missing studentId={}", studentId);
+            throw new InvalidNotificationException("Falta el email del destinatario para studentId=" + studentId);
         }
+
+        /* Notifications persistance */
+        var notification = notificationRepository.save(notificationMapper.toEntity(dto, studentId, email));
 
         /* Send mail */
         long sendStartedNanos = System.nanoTime();
@@ -62,19 +61,15 @@ public class NotificationService {
             log.debug("event=notification.email.send.started notificationId={} studentId={} type={}", notification.getId(), studentId, dto.type());
             mailSender.send(message);
             long durationMs = (System.nanoTime() - sendStartedNanos) / 1_000_000;
-            log.info("event=notification.email.sent notificationId={} studentId={} type={} durationMs={}", notification.getId(), studentId, dto.type(), durationMs);
-
-            notification.setStatus(NotificationStatus.SENT);
+            log.debug("event=notification.email.sent notificationId={} studentId={} type={} durationMs={}", notification.getId(), studentId, dto.type(), durationMs);
         } catch (MailException e) {
             long durationMs = (System.nanoTime() - sendStartedNanos) / 1_000_000;
-            log.error("event=notification.email.failed notificationId={} studentId={} type={} durationMs={}", notification.getId(), studentId, dto.type(), durationMs, e);
-            notification.setStatus(NotificationStatus.FAILED);
+            log.warn("event=notification.email.failed notificationId={} studentId={} type={} durationMs={} cause={}", notification.getId(), studentId, dto.type(), durationMs, e.getMessage());
+            throw new NotificationDeliveryException("No se pudo enviar el correo", e);
         }
 
         /* Notifications persistance result */
-        var updated = notificationRepository.save(notification);
-        log.info("event=notification.completed notificationId={} studentId={} status={}", updated.getId(), studentId, updated.getStatus());
-
-        return notificationMapper.toResponse(updated);
+        notification.setStatus(NotificationStatus.SENT);
+        return notificationMapper.toResponse(notificationRepository.save(notification));
     }
 }

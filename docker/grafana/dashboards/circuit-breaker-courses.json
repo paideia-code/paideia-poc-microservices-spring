@@ -1,0 +1,546 @@
+{
+  "id": null,
+  "uid": "paideia-cb-courses",
+  "title": "Circuit Breaker · Courses",
+  "description": "Estado y resultados de la ventana actual del circuito courses. Los paneles de ventana usan buffered_calls: se adaptan al tamaño configurado, pero no muestran el orden individual de las llamadas ni el límite configurado. En HALF_OPEN muestran la muestra de recuperación; al volver a CLOSED comienza otra ventana. El historial es muestreado cada 5 s. Diseño para una única instancia local de Enrollment.",
+  "tags": [
+    "paideia",
+    "resilience4j",
+    "circuit-breaker"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 3,
+  "editable": true,
+  "refresh": "5s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Métricas de Enrollment",
+      "type": "link",
+      "url": "http://localhost:8082/actuator/prometheus",
+      "targetBlank": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Estado actual",
+      "type": "stat",
+      "description": "CERRADO permite consultas. ABIERTO las rechaza. SEMIABIERTO permite llamadas de prueba. No es el estado general de Enrollment.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(resilience4j_circuitbreaker_state{job=\"enrollment-service\",name=\"courses\",state=\"closed\"}) + 2 * sum(resilience4j_circuitbreaker_state{job=\"enrollment-service\",name=\"courses\",state=\"open\"}) + 3 * sum(resilience4j_circuitbreaker_state{job=\"enrollment-service\",name=\"courses\",state=\"half_open\"})",
+          "legendFormat": "Estado actual",
+          "instant": true,
+          "range": false,
+          "interval": "5s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Otro estado",
+                  "color": "gray"
+                },
+                "1": {
+                  "text": "CERRADO · permite llamadas",
+                  "color": "green"
+                },
+                "2": {
+                  "text": "ABIERTO · rechaza llamadas",
+                  "color": "red"
+                },
+                "3": {
+                  "text": "SEMIABIERTO · prueba recuperación",
+                  "color": "yellow"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "Llamadas en la ventana actual",
+      "type": "stat",
+      "description": "Éxitos + fallos contabilizados en la ventana actual. No es un contador acumulado ni muestra la capacidad máxima. En CLOSED crece hasta sliding-window-size; en HALF_OPEN muestra las llamadas de recuperación. Las excepciones ignoradas no se cuentan.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(resilience4j_circuitbreaker_buffered_calls{job=\"enrollment-service\",name=\"courses\"})",
+          "legendFormat": "Llamadas en la ventana actual",
+          "instant": true,
+          "range": false,
+          "interval": "5s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 3,
+      "title": "Fallos en la ventana · %",
+      "type": "stat",
+      "description": "Porcentaje usado por el circuito cuando se alcanza minimum-number-of-calls. Antes de alcanzar la muestra mínima Resilience4j publica -1.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max(resilience4j_circuitbreaker_failure_rate{job=\"enrollment-service\",name=\"courses\"})",
+          "legendFormat": "Fallos en la ventana · %",
+          "instant": true,
+          "range": false,
+          "interval": "5s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Esperando muestra mínima",
+                  "color": "gray"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 4,
+      "title": "Rechazos desde el arranque",
+      "type": "stat",
+      "description": "Llamadas no permitidas por el circuito, acumuladas desde el arranque de Enrollment. No forman parte de la ventana de éxitos y fallos.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(resilience4j_circuitbreaker_not_permitted_calls_total{job=\"enrollment-service\",name=\"courses\"})",
+          "legendFormat": "Rechazos desde el arranque",
+          "instant": true,
+          "range": false,
+          "interval": "5s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 5,
+      "title": "Resultados de la ventana actual",
+      "type": "piechart",
+      "description": "Reparto exacto publicado por buffered_calls: éxitos en verde y fallos en rojo. Se adapta a la ventana configurada y a las llamadas de HALF_OPEN. No muestra el orden de las llamadas. Si ambos valores son 0, todavía no hay resultados en la ventana.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(resilience4j_circuitbreaker_buffered_calls{job=\"enrollment-service\",name=\"courses\",kind=\"successful\"})",
+          "legendFormat": "Éxitos",
+          "instant": true,
+          "range": false,
+          "interval": "5s"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(resilience4j_circuitbreaker_buffered_calls{job=\"enrollment-service\",name=\"courses\",kind=\"failed\"})",
+          "legendFormat": "Fallos",
+          "instant": true,
+          "range": false,
+          "interval": "5s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sin llamadas",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Éxitos"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fallos"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [
+          "name",
+          "value",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Cuándo cambia el estado",
+      "type": "state-timeline",
+      "description": "Verde = CERRADO; rojo = ABIERTO; amarillo = SEMIABIERTO. El ancho de cada franja representa tiempo. Prometheus consulta cada 5 s: esperar unos 6 s entre llamadas de recuperación ayuda a observar HALF_OPEN. Las transiciones más breves pueden no capturarse.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 5,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(resilience4j_circuitbreaker_state{job=\"enrollment-service\",name=\"courses\",state=\"closed\"}) + 2 * sum(resilience4j_circuitbreaker_state{job=\"enrollment-service\",name=\"courses\",state=\"open\"}) + 3 * sum(resilience4j_circuitbreaker_state{job=\"enrollment-service\",name=\"courses\",state=\"half_open\"})",
+          "legendFormat": "Courses",
+          "instant": false,
+          "range": true,
+          "interval": "5s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Otro estado",
+                  "color": "gray"
+                },
+                "1": {
+                  "text": "CERRADO · permite llamadas",
+                  "color": "green"
+                },
+                "2": {
+                  "text": "ABIERTO · rechaza llamadas",
+                  "color": "red"
+                },
+                "3": {
+                  "text": "SEMIABIERTO · prueba recuperación",
+                  "color": "yellow"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 100,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "always",
+        "alignValue": "center",
+        "rowHeight": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}

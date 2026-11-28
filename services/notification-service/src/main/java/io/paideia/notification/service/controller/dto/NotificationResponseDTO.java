@@ -5,13 +5,5 @@ import java.util.UUID;
 
 import io.paideia.notification.service.enums.NotificationStatus;
 
-public record NotificationResponseDTO(
-        UUID id,
-        UUID studentId,
-        String email,
-        String type,
-        String subject,
-        String body,
-        NotificationStatus status,
-        OffsetDateTime createdAt
-) {}
+public record NotificationResponseDTO(UUID id, UUID studentId, String email, String type, String subject, String body, NotificationStatus status, OffsetDateTime createdAt) {
+}

@@ -7,8 +7,8 @@ import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppen
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 
-@Component 
-@RequiredArgsConstructor 
+@Component
+@RequiredArgsConstructor
 public class OtelLogbackInstaller {
 
     private final OpenTelemetry openTelemetry;

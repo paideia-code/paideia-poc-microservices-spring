@@ -1,30 +1,16 @@
 package io.paideia.enrollment.service.client;
 
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.PostExchange;
 
 import io.paideia.enrollment.service.client.dto.PaymentClientRequestDTO;
 import io.paideia.enrollment.service.client.dto.PaymentClientResponseDTO;
-import lombok.RequiredArgsConstructor;
 
-@Component
-@RequiredArgsConstructor
-public class PaymentClient {
+@HttpExchange("/payments")
+public interface PaymentClient {
 
-    private static final String PAYMENT_SIMULATION_HEADER = "X-Payment-Simulation";
-
-    private final RestClient paymentServiceClient;
-
-    public PaymentClientResponseDTO process(PaymentClientRequestDTO request, String paymentSimulation) {
-        RestClient.RequestBodySpec spec = paymentServiceClient.post()
-                .uri("/payments");
-
-        if (paymentSimulation != null && !paymentSimulation.isBlank()) {
-            spec.header(PAYMENT_SIMULATION_HEADER, paymentSimulation);
-        }
-
-        return spec.body(request)
-                .retrieve()
-                .body(PaymentClientResponseDTO.class);
-    }
+    @PostExchange(contentType = "application/json")
+    PaymentClientResponseDTO process(@RequestBody PaymentClientRequestDTO request, @RequestHeader(name = "X-Payment-Simulation", required = false) String paymentSimulation);
 }

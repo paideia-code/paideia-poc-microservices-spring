@@ -12,25 +12,11 @@ import io.paideia.notification.service.model.entity.NotificationEntity;
 public class NotificationMapper {
 
     public NotificationEntity toEntity(NotificationRequestDTO dto, UUID studentId, String email) {
-        return NotificationEntity.builder()
-                .studentId(studentId)
-                .email(email)
-                .type(dto.type())
-                .subject(dto.subject())
-                .body(dto.body())
-                .build();
+        return NotificationEntity.builder().studentId(studentId).email(email).type(dto.type()).subject(dto.subject()).body(dto.body()).build();
     }
 
     public NotificationResponseDTO toResponse(NotificationEntity entity) {
-        return new NotificationResponseDTO(
-                entity.getId(),
-                entity.getStudentId(),
-                entity.getEmail(),
-                entity.getType(),
-                entity.getSubject(),
-                entity.getBody(),
-                entity.getStatus(),
-                entity.getCreatedAt()
-        );
+        return new NotificationResponseDTO(entity.getId(), entity.getStudentId(), entity.getEmail(), entity.getType(), entity.getSubject(), entity.getBody(), entity.getStatus(),
+                entity.getCreatedAt());
     }
 }

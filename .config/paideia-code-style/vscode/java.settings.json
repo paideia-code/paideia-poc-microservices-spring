@@ -1,0 +1,10 @@
+{
+  "java.format.settings.url": ".config/paideia-code-style/java/eclipse-formatter.xml",
+  "java.format.settings.profile": "Paideia",
+  "[java]": {
+    "editor.defaultFormatter": "redhat.java",
+    "editor.formatOnSave": true,
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  }
+}

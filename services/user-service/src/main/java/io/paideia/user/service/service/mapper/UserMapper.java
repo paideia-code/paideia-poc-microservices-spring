@@ -11,18 +11,10 @@ import io.paideia.user.service.model.entity.UserEntity;
 public class UserMapper {
 
     public UserEntity toEntity(UUID keycloakId, String displayName) {
-        return UserEntity.builder()
-                .keycloakId(keycloakId)
-                .displayName(displayName)
-                .build();
+        return UserEntity.builder().keycloakId(keycloakId).displayName(displayName).build();
     }
 
     public UserResponseDTO toResponse(UserEntity entity) {
-        return new UserResponseDTO(
-                entity.getKeycloakId(),
-                entity.getDisplayName(),
-                entity.getCreatedAt(),
-                entity.getUpdatedAt()
-        );
+        return new UserResponseDTO(entity.getKeycloakId(), entity.getDisplayName(), entity.getCreatedAt(), entity.getUpdatedAt());
     }
 }

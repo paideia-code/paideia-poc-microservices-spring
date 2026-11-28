@@ -1,296 +1,372 @@
 {
   "version": "2.0.0",
+  "options": { "cwd": "${workspaceFolder}" },
+  "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
   "tasks": [
-    // ─── Capa 0: Todo ───
     {
-      "label": "0. ENTORNO · up (docker)",
-      "dependsOn": [
-        "1. PERSISTENCIA · up (docker)",
-        "2. OBSERVABILIDAD · up (docker)",
-        "3. SEGURIDAD · up (docker)",
-        "4. PLATAFORMA · up (docker)",
-        "5. NEGOCIO · up (docker)"
+      "label": "Entorno: up full (todo en docker)",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "docker/compose.yml",
+        "--profile",
+        "full",
+        "up",
+        "-d",
+        "--build"
       ],
-      "dependsOrder": "sequence",
-      "problemMatcher": []
+      "problemMatcher": [],
+      "dependsOn": "Keycloak: esperar disponibilidad",
+      "detail": "docker compose -f docker/compose.yml --profile full up -d --build"
     },
     {
-      "label": "0. ENTORNO · up (docker + mvn)",
+      "label": "Entorno: up hybrid (docker + maven)",
+      "dependsOrder": "sequence",
       "dependsOn": [
-        "1. PERSISTENCIA · up (docker)",
-        "2. OBSERVABILIDAD · up (docker)",
-        "3. SEGURIDAD · up (docker)",
-        "4. PLATAFORMA · up (mvn)",
-        "5. NEGOCIO · up (mvn)"
+        "Keycloak: esperar disponibilidad",
+        "Maven: config-server",
+        "Maven: discovery",
+        "Maven: api-gateway",
+        "Maven: course-service",
+        "Maven: user-service",
+        "Maven: payment-service",
+        "Maven: notification-service",
+        "Maven: enrollment-service",
+        "Maven: content-service"
       ],
-      "dependsOrder": "sequence",
-      "problemMatcher": []
-    },
-    // ─── Capa 1: Persistencia ───
-    {
-      "label": "1. PERSISTENCIA · up (docker)",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml up -d postgres mongo",
-      "problemMatcher": []
-    },
-    // ─── Capa 2: Observabilidad ───
-    {
-      "label": "2. OBSERVABILIDAD · up (docker)",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml up -d otel-lgtm",
-      "problemMatcher": []
-    },
-    // ─── Capa 3: Seguridad ───
-    {
-      "label": "3. SEGURIDAD · up (docker)",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml up -d keycloak; powershell -NoProfile -Command 'foreach($i in 1..60){ try { $r = Invoke-WebRequest -Uri \"http://localhost:8090/realms/paideia/.well-known/openid-configuration\" -UseBasicParsing -TimeoutSec 2; if ($r.StatusCode -eq 200) { Write-Host \"KEYCLOAK READY\"; exit 0 } } catch {}; Start-Sleep -Seconds 2 }; Write-Host \"ERROR: Keycloak no respondio en 120s\"; exit 1'",
-      "problemMatcher": []
-    },
-
-    // ─── Capa 4: Plataforma ───
-    // ─── docker ───
-    {
-      "label": "4. PLATAFORMA · up (docker)",
-      "dependsOn": ["config-server (docker)", "discovery (docker)", "api-gateway (docker)"],
-      "dependsOrder": "sequence",
-      "problemMatcher": []
+      "detail": "Sin comando propio; secuencia: Keycloak: esperar disponibilidad → Maven: config-server → Maven: discovery → Maven: api-gateway → Maven: course-service → Maven: user-service → Maven: payment-service → Maven: notification-service → Maven: enrollment-service → Maven: content-service"
     },
     {
-      "label": "config-server (docker)",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml --profile platform up -d config-server",
+      "label": "Docker: build",
+      "detail": "docker compose -f docker/compose.yml --profile full build",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "docker/compose.yml",
+        "--profile",
+        "full",
+        "build"
+      ],
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "Docker: estado",
+      "detail": "docker compose -f docker/compose.yml --profile full ps",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "docker/compose.yml",
+        "--profile",
+        "full",
+        "ps"
+      ],
       "problemMatcher": []
     },
     {
-      "label": "discovery (docker)",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml --profile platform up -d discovery",
+      "label": "Docker: logs",
+      "detail": "docker compose -f docker/compose.yml --profile full logs -f --tail 100",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "docker/compose.yml",
+        "--profile",
+        "full",
+        "logs",
+        "-f",
+        "--tail",
+        "100"
+      ],
       "problemMatcher": []
     },
     {
-      "label": "api-gateway (docker)",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml --profile platform up -d api-gateway",
+      "label": "Entorno: down full (todo en docker)",
+      "detail": "docker compose -f docker/compose.yml --profile full down",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "docker/compose.yml",
+        "--profile",
+        "full",
+        "down"
+      ],
       "problemMatcher": []
     },
-    // ─── mvn ───
     {
-      "label": "4. PLATAFORMA · up (mvn)",
-      "dependsOn": ["config-server (mvn)", "discovery (mvn)", "api-gateway (mvn)"],
-      "dependsOrder": "sequence",
+      "label": "Entorno: down hybrid (docker + maven)",
+      "detail": "bash .vscode/scripts/stop-hybrid.sh",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": [".vscode/scripts/stop-hybrid.sh"],
       "problemMatcher": []
     },
     {
-      "label": "config-server (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl platform/config-server",
+      "label": "Docker: iniciar dependencias",
+      "detail": "docker compose -f docker/compose.yml --profile hybrid up -d",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "docker/compose.yml",
+        "--profile",
+        "hybrid",
+        "up",
+        "-d"
+      ],
+      "problemMatcher": [],
+      "hide": true
+    },
+    {
+      "label": "Keycloak: esperar disponibilidad",
+      "detail": "bash .vscode/scripts/wait-keycloak.sh",
+      "hide": true,
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": [".vscode/scripts/wait-keycloak.sh"],
+      "dependsOn": "Docker: iniciar dependencias",
+      "problemMatcher": []
+    },
+    {
+      "label": "Maven: config-server",
+      "detail": "bash ./mvnw spring-boot:run -pl platform/config-server",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "platform/config-server"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-config",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
     },
     {
-      "label": "discovery (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl platform/discovery",
+      "label": "Maven: discovery",
+      "detail": "bash ./mvnw spring-boot:run -pl platform/discovery",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "platform/discovery"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-discovery",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
     },
     {
-      "label": "api-gateway (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl platform/api-gateway",
+      "label": "Maven: api-gateway",
+      "detail": "bash ./mvnw spring-boot:run -pl platform/api-gateway",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "platform/api-gateway"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-gateway",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
     },
-
-
-    // ─── Capa 5: Negocio ───
-    // ─── docker ───
     {
-      "label": "5. NEGOCIO · up (docker)",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml --profile apps --profile platform up -d",
-      "problemMatcher": []
-    },
-    // ─── mvn ───
-    {
-      "label": "5. NEGOCIO · up (mvn)",
-      "dependsOn": ["course-service (mvn)", "user-service (mvn)", "payment-service (mvn)", "notification-service (mvn)", "enrollment-service (mvn)", "content-service (mvn)"],
-      "dependsOrder": "sequence",
-      "problemMatcher": []
-    },
-    {
-      "label": "course-service (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl services/course-service",
+      "label": "Maven: course-service",
+      "detail": "bash ./mvnw spring-boot:run -pl services/course-service",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "services/course-service"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-course",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
     },
     {
-      "label": "user-service (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl services/user-service",
+      "label": "Maven: user-service",
+      "detail": "bash ./mvnw spring-boot:run -pl services/user-service",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "services/user-service"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-user",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
     },
     {
-      "label": "enrollment-service (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl services/enrollment-service",
+      "label": "Maven: payment-service",
+      "detail": "bash ./mvnw spring-boot:run -pl services/payment-service",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "services/payment-service"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-enrollment",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
     },
     {
-      "label": "payment-service (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl services/payment-service",
+      "label": "Maven: notification-service",
+      "detail": "bash ./mvnw spring-boot:run -pl services/notification-service",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "services/notification-service"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-payment",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
     },
     {
-      "label": "notification-service (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl services/notification-service",
+      "label": "Maven: enrollment-service",
+      "detail": "bash ./mvnw spring-boot:run -pl services/enrollment-service",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "services/enrollment-service"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-notification",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
     },
     {
-      "label": "content-service (mvn)",
-      "type": "shell",
-      "command": ".\\mvnw.cmd spring-boot:run -pl services/content-service",
+      "label": "Maven: content-service",
+      "detail": "bash ./mvnw spring-boot:run -pl services/content-service",
+      "type": "process",
+      "command": "bash",
+      "windows": {
+        "command": "${env:ProgramFiles}\\Git\\bin\\bash.exe"
+      },
+      "args": ["./mvnw", "spring-boot:run", "-pl", "services/content-service"],
       "isBackground": true,
       "problemMatcher": {
-        "owner": "spring-boot-content",
-        "pattern": { "regexp": "." },
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": "^.*Starting \\S*Application.*$",
-          "endsPattern": "^.*(Started \\S+Application|Tomcat started on port).*$"
+          "endsPattern": "^.*Started \\S+Application.*$"
         }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
       }
-    },
-    // ─── BUILD ───
-    {
-      "label": "DOCKER · build all",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml --profile apps --profile platform build",
-      "problemMatcher": []
-    },
-    // ─── DOWN ───
-    {
-      "label": "DOWN DOCKER COMPOSE",
-      "type": "shell",
-      "command": "docker compose -f docker/compose.yml --profile apps --profile platform down",
-      "problemMatcher": []
     }
   ]
 }

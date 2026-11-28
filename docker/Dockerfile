@@ -5,7 +5,10 @@ FROM eclipse-temurin:21-jdk AS builder
 ARG MODULE
 WORKDIR /build
 COPY . .
-RUN chmod +x mvnw && ./mvnw -pl ${MODULE} -am package -DskipTests
+# Reutilizar dependencias entre imágenes y reintentos de construcción.
+# El bloqueo evita escrituras concurrentes de Maven en el mismo repositorio.
+RUN --mount=type=cache,id=paideia-maven,target=/root/.m2,sharing=locked \
+    chmod +x mvnw && ./mvnw -B -ntp -U -pl ${MODULE} -am package -DskipTests
 
 # --- Stage 2: runtime con JRE ---
 FROM eclipse-temurin:21-jre

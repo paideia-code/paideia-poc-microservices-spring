@@ -2,11 +2,13 @@ package io.paideia.course.service.service;
 
 import java.util.UUID;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.paideia.course.service.config.CacheConfig;
 import io.paideia.course.service.controller.dto.CourseRequestDTO;
 import io.paideia.course.service.controller.dto.CourseResponseDTO;
 import io.paideia.course.service.exception.custom.CourseNotFoundException;
@@ -32,10 +34,10 @@ public class CourseService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheConfig.COURSE_BY_ID, key = "#id")
     public CourseResponseDTO findById(UUID id) {
-        return courseRepository.findById(id)
-                .map(courseMapper::toResponse)
-                .orElseThrow(() -> new CourseNotFoundException(id));
+        log.debug("event=course.cache.miss courseId={}", id);
+        return courseRepository.findById(id).map(courseMapper::toResponse).orElseThrow(() -> new CourseNotFoundException(id));
     }
 
     @Transactional

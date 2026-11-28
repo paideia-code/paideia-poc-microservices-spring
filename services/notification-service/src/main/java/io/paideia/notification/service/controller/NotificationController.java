@@ -19,7 +19,6 @@ import io.paideia.notification.service.controller.dto.NotificationResponseDTO;
 import io.paideia.notification.service.service.NotificationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/notifications")
@@ -36,10 +35,7 @@ public class NotificationController {
     @PostMapping
     public ResponseEntity<NotificationResponseDTO> create(@Valid @RequestBody NotificationRequestDTO dto, @AuthenticationPrincipal Jwt jwt) {
         NotificationResponseDTO response = notificationService.create(dto, UUID.fromString(jwt.getSubject()), jwt.getClaimAsString("email"));
-        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}")
-                .buildAndExpand(response.id())
-                .toUri();
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(response.id()).toUri();
         return ResponseEntity.created(location).body(response);
     }
 }
