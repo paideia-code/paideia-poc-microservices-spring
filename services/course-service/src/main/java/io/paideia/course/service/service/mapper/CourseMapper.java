@@ -10,22 +10,10 @@ import io.paideia.course.service.model.entity.CourseEntity;
 public class CourseMapper {
 
     public CourseEntity toEntity(CourseRequestDTO dto) {
-        return CourseEntity.builder()
-                .title(dto.title())
-                .description(dto.description())
-                .price(dto.price())
-                .status(dto.status())
-                .build();
+        return CourseEntity.builder().title(dto.title()).description(dto.description()).price(dto.price()).status(dto.status()).build();
     }
 
     public CourseResponseDTO toResponse(CourseEntity entity) {
-        return new CourseResponseDTO(
-                entity.getId(),
-                entity.getTitle(),
-                entity.getDescription(),
-                entity.getPrice(),
-                entity.getStatus(),
-                entity.getCreatedAt(),
-                entity.getUpdatedAt());
+        return new CourseResponseDTO(entity.getId(), entity.getTitle(), entity.getDescription(), entity.getPrice(), entity.getStatus(), entity.getCreatedAt(), entity.getUpdatedAt());
     }
 }

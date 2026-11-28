@@ -43,7 +43,6 @@ public class AccessPurchasedContentStepDefinitions {
         courseId = null;
     }
 
-   
     @Given("el estudiante tiene una inscripción {string} en el curso")
     public void elEstudianteTieneUnaInscripcionEnElCurso(String status) {
         courseId = COURSE_ID;
@@ -58,17 +57,9 @@ public class AccessPurchasedContentStepDefinitions {
 
     @Given("el curso tiene materiales registrados")
     public void elCursoTieneMaterialesRegistrados() {
-        ContentEntity content = ContentEntity.builder()
-                .id(UUID.fromString("22222222-0000-0000-0000-000000000001"))
-                .courseId(courseId)
-                .filename("introduccion.pdf")
-                .contentType("application/pdf")
-                .sizeBytes(100L)
-                .storageKey("courses/%s/contents/22222222-0000-0000-0000-000000000001/introduccion.pdf".formatted(courseId))
-                .description("Material base")
-                .metadata(Map.<String, Object>of("kind", "syllabus"))
-                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .build();
+        ContentEntity content = ContentEntity.builder().id(UUID.fromString("22222222-0000-0000-0000-000000000001")).courseId(courseId).filename("introduccion.pdf").contentType("application/pdf")
+                .sizeBytes(100L).storageKey("courses/%s/contents/22222222-0000-0000-0000-000000000001/introduccion.pdf".formatted(courseId)).description("Material base")
+                .metadata(Map.<String, Object>of("kind", "syllabus")).createdAt(Instant.parse("2026-01-01T00:00:00Z")).build();
 
         when(contentRepository.findByCourseId(courseId)).thenReturn(List.of(content));
     }

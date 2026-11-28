@@ -6,12 +6,5 @@ import java.util.UUID;
 
 import io.paideia.course.service.enums.CourseStatus;
 
-public record CourseResponseDTO(
-        UUID id,
-        String title,
-        String description,
-        BigDecimal price,
-        CourseStatus status,
-        OffsetDateTime createdAt,
-        OffsetDateTime updatedAt
-) {}
+public record CourseResponseDTO(UUID id, String title, String description, BigDecimal price, CourseStatus status, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+}

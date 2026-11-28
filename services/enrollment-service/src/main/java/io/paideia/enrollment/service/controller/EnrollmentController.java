@@ -27,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/enrollments")
+@Slf4j
 @RequiredArgsConstructor
 public class EnrollmentController {
 
@@ -50,13 +51,13 @@ public class EnrollmentController {
     }
 
     @PostMapping
-    public ResponseEntity<EnrollmentResponseDTO> enroll(
-            @AuthenticationPrincipal Jwt jwt,
-            @RequestHeader(value = PAYMENT_SIMULATION_HEADER, required = false) String paymentSimulation,
+    public ResponseEntity<EnrollmentResponseDTO> enroll(@AuthenticationPrincipal Jwt jwt, @RequestHeader(value = PAYMENT_SIMULATION_HEADER, required = false) String paymentSimulation,
             @Valid @RequestBody EnrollmentRequestDTO dto) {
 
         EnrollmentResponseDTO response = enrollmentService.enroll(UUID.fromString(jwt.getSubject()), jwt.getClaimAsString("email"), paymentSimulation, dto);
+
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(response.id()).toUri();
+
         return ResponseEntity.created(location).body(response);
     }
 }

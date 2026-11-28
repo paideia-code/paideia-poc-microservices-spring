@@ -1,43 +1,53 @@
 package io.paideia.enrollment.service.config;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.service.registry.ImportHttpServices;
 
-@Configuration
+import io.paideia.enrollment.service.client.CourseClient;
+import io.paideia.enrollment.service.client.PaymentClient;
+
+@Configuration(proxyBeanMethods = false)
+@ImportHttpServices(group = "courses", types = CourseClient.class)
+@ImportHttpServices(group = "payments", types = PaymentClient.class)
 public class RestClientConfig {
 
     @Bean
-    RestClient courseServiceClient(@Value("${clients.course-service.url}") String courseServiceUrl, RestClient.Builder restClientBuilder) {
-        return restClientBuilder
-                .clone()
-                .baseUrl(courseServiceUrl)
-                .requestInterceptor((request, body, execution) -> {
-                    var auth = SecurityContextHolder.getContext().getAuthentication();
-                    if (auth instanceof JwtAuthenticationToken jwtAuth) {
-                        request.getHeaders().setBearerAuth(jwtAuth.getToken().getTokenValue());
-                    }
-                    return execution.execute(request, body);
-                })
-                .build();
-    }
+    RestClientHttpServiceGroupConfigurer httpServiceConfigurer() {
 
-    @Bean
-    RestClient paymentServiceClient(@Value("${clients.payment-service.url}") String paymentServiceUrl, RestClient.Builder restClientBuilder) {
-        return restClientBuilder
-                .clone()
-                .baseUrl(paymentServiceUrl)
-                .requestInterceptor((request, body, execution) -> {
-                    var auth = SecurityContextHolder.getContext().getAuthentication();
-                    if (auth instanceof JwtAuthenticationToken jwtAuth) {
-                        request.getHeaders().setBearerAuth(jwtAuth.getToken().getTokenValue());
-                    }
-                    return execution.execute(request, body);
-                })
-                .build();
-    }
+        return groups -> {
 
+            groups.filterByName("courses").forEachClient((group, builder) -> builder.requestInterceptor((request, body, execution) -> {
+                if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
+
+                    var incomingRequest = attributes.getRequest();
+                    String simulation = incomingRequest.getHeader("X-Course-Simulation");
+
+                    if (simulation != null) {
+                        String[] steps = simulation.split(",", -1);
+                        Integer savedIndex = (Integer) incomingRequest.getAttribute("courses.simulation.index");
+                        int index = savedIndex == null ? 0 : savedIndex;
+                        String currentSimulation = steps[Math.min(index, steps.length - 1)].trim();
+                        incomingRequest.setAttribute("courses.simulation.index", index + 1);
+                        request.getHeaders().set("X-Course-Simulation", currentSimulation);
+                    }
+                }
+                return execution.execute(request, body);
+            }));
+            groups.filterByName("payments").forEachClient((group, builder) -> builder.requestInterceptor((request, body, execution) -> {
+                var authentication = SecurityContextHolder.getContext().getAuthentication();
+
+                if (authentication instanceof JwtAuthenticationToken jwt) {
+                    request.getHeaders().setBearerAuth(jwt.getToken().getTokenValue());
+                }
+
+                return execution.execute(request, body);
+            }));
+        };
+    }
 }

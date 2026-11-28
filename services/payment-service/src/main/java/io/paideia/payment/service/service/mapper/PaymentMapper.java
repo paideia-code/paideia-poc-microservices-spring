@@ -11,21 +11,10 @@ import io.paideia.payment.service.model.entity.PaymentEntity;
 public class PaymentMapper {
 
     public PaymentEntity toEntity(PaymentRequestDTO dto, PaymentStatus status, String failureReason) {
-        return PaymentEntity.builder()
-                .amount(dto.amount())
-                .status(status)
-                .failureReason(failureReason)
-                .build();
+        return PaymentEntity.builder().amount(dto.amount()).status(status).failureReason(failureReason).build();
     }
 
     public PaymentResponseDTO toResponse(PaymentEntity entity) {
-        return new PaymentResponseDTO(
-                entity.getId(),
-                entity.getAmount(),
-                entity.getStatus(),
-                entity.getFailureReason(),
-                entity.getCreatedAt(),
-                entity.getUpdatedAt()
-        );
+        return new PaymentResponseDTO(entity.getId(), entity.getAmount(), entity.getStatus(), entity.getFailureReason(), entity.getCreatedAt(), entity.getUpdatedAt());
     }
 }

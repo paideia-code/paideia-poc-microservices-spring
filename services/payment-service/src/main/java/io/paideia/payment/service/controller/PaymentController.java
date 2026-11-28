@@ -36,10 +36,7 @@ public class PaymentController {
     @PostMapping
     public ResponseEntity<PaymentResponseDTO> process(@RequestHeader(value = PAYMENT_SIMULATION_HEADER, required = false) String paymentSimulation, @Valid @RequestBody PaymentRequestDTO dto) {
         PaymentResponseDTO response = paymentService.process(dto, paymentSimulation);
-        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}")
-                .buildAndExpand(response.id())
-                .toUri();
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(response.id()).toUri();
         return ResponseEntity.created(location).body(response);
     }
 }

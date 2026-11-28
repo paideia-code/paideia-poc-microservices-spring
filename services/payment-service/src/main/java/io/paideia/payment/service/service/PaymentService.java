@@ -25,10 +25,7 @@ public class PaymentService {
     private final PaymentMapper paymentMapper;
     private final boolean simulationHeaderEnabled;
 
-    public PaymentService(
-            PaymentRepository paymentRepository,
-            PaymentMapper paymentMapper,
-            @Value("${payments.simulation.header-enabled:true}") boolean simulationHeaderEnabled) {
+    public PaymentService(PaymentRepository paymentRepository, PaymentMapper paymentMapper, @Value("${payments.simulation.header-enabled:true}") boolean simulationHeaderEnabled) {
         this.paymentRepository = paymentRepository;
         this.paymentMapper = paymentMapper;
         this.simulationHeaderEnabled = simulationHeaderEnabled;
@@ -36,9 +33,7 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public PaymentResponseDTO findById(UUID id) {
-        return paymentRepository.findById(id)
-                .map(paymentMapper::toResponse)
-                .orElseThrow(() -> new PaymentNotFoundException(id));
+        return paymentRepository.findById(id).map(paymentMapper::toResponse).orElseThrow(() -> new PaymentNotFoundException(id));
     }
 
     @Transactional

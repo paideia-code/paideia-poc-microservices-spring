@@ -1,20 +1,20 @@
 # paideia-poc-microservices-spring
 
-Laboratorio para estudiar microservicios con Spring usando como dominio una plataforma de cursos online.
+Laboratorio local de microservicios con Spring para repasar atributos de calidad usando una plataforma de cursos online como dominio.
 
-## Diagrama general del sistema
+
+## Arquitectura actual
 
 ```mermaid
 flowchart LR
     Client --> GW
-    GW --> KC
+    Client -->|login| KC
     GW --> svc
     svc --> msg
     svc --> store
     svc --> obs
-    svc --> infra
 
-    Client(["Cliente"])
+    Client(["Cliente / Postman"])
 
     subgraph svc["Servicios de negocio"]
         direction LR
@@ -30,10 +30,10 @@ flowchart LR
         GW["api-gateway :8080"]
         EUR["discovery :8761"]
         CFG["config-server :8888"]
+        CFR["config-repo"]
     end
 
     subgraph sec["Seguridad"]
-
         KC["Keycloak :8090"]
     end
 
@@ -44,33 +44,25 @@ flowchart LR
     subgraph store["Persistencia"]
         PG[("PostgreSQL :15432")]
         MDB[("MongoDB :27017")]
-        VK["Valkey :6379"]
-        MN["MinIO :9000"]
+        REDIS[("Redis :6379 · idempotencia")]
     end
 
-    subgraph obs["Observabilidad"]
+    subgraph obs["Observabilidad · contenedor otel-lgtm"]
         PRO["Prometheus :9090"]
         GRF["Grafana :3000"]
-        TEMPO["Tempo :3200"]
-        LOKI["Loki :3100"]
-    end
-
-    subgraph infra["Infraestructura"]
-        VAULT["Vault :8200"]
-        ARGOCD["ArgoCD :80"]
-        TF["Terraform"]
+        TEMPO["Tempo · trazas"]
+        LOKI["Loki · logs"]
     end
 ```
 
-## Diagrama general del negocio
 
-El negocio del laboratorio tiene cinco flujos principales:
+## Flujos de negocio y casos de uso
 
-1. Gestión de cursos y contenidos por parte de administradores.
-2. Consulta pública de cursos.
-3. Registro e inicio de sesión de estudiantes.
-4. Inscripción a cursos, procesamiento de pagos y registro de notificaciones.
-5. Consulta de recursos propios y contenido comprado.
+1. Consulta pública del catálogo.
+2. Registro e inicio de sesión en Keycloak.
+3. Inscripción con pago simulado aprobado o rechazado y notificación mediante eventos.
+4. Consulta de recursos propios: perfil, inscripciones y contenido comprado.
+5. Administración de cursos y carga de contenidos.
 
 ```mermaid
 flowchart LR
@@ -81,202 +73,228 @@ flowchart LR
     end
 
     subgraph F["Flujos de negocio"]
-        F1["1. Gestiona cursos y contenidos"]
-        F2["2. Consulta cursos"]
-        F3["3. Registra estudiante"]
-        F4["4. Inscribe y procesa pago"]
-        F5["5. Recursos propios y contenido"]
+        F1["1. Consulta catálogo"]
+        F2["2. Registro e inicio de sesión"]
+        F3["3. Inscripción, pago y notificación"]
+        F4["4. Recursos propios y contenido comprado"]
+        F5["5. Gestiona cursos y contenidos"]
     end
 
     subgraph S["Servicios"]
         Course["course-service"]
         Content["content-service"]
+        Identity["Keycloak"]
         User["user-service"]
         Enrollment["enrollment-service"]
         Payment["payment-service"]
         Notification["notification-service"]
     end
 
-    Admin --> F1
-    Admin --> F2
+    Admin --> F5
 
+    Visitante --> F1
     Visitante --> F2
-    Visitante --> F3
 
-    Estudiante --> F2
+    Estudiante --> F3
     Estudiante --> F4
-    Estudiante --> F5
 
     F1 --> Course
-    F1 --> Content
-    F2 --> Course
-    F3 --> User
+    F2 --> Identity
+    F3 --> Enrollment
+    F4 --> User
     F4 --> Enrollment
-    F5 --> User
-    F5 --> Enrollment
+    F4 --> Content
+    F5 --> Course
     F5 --> Content
 
-    Enrollment --> Course
-    Enrollment --> Payment
-    Enrollment --> Notification
+    Enrollment -->|http /agregar endpoint| Course
+    Enrollment -->|http /agregar endpoint| Payment
+    Enrollment -->|evento vía Kafka| Notification
 
-    Content --> Enrollment
+    Content -->|http /agregar endpoint| Enrollment
 ```
+
+
+## Stack
+
+| Componente | Versión / configuración |
+| --- | --- |
+| Java | 21 (`pom.xml`) |
+| Spring Boot | 4.0.6 (`pom.xml`) |
+| Spring Cloud | 2025.1.2 (`pom.xml`): Gateway, Eureka, Config y LoadBalancer |
+| Cucumber | 7.34.3 (`pom.xml`) |
+| PostgreSQL | `postgres:17-alpine` |
+| MongoDB | `mongo:8` |
+| Redis | `redis:7.4-alpine` |
+| Keycloak | `quay.io/keycloak/keycloak:26.7` |
+| Kafka | `apache/kafka:4.3.1` |
+| Observabilidad | `grafana/otel-lgtm:0.33.0` |
+| Kafka UI | `provectuslabs/kafka-ui:latest` (herramienta auxiliar) |
+
 
 ## Estructura de carpetas
 
-(desarrollar al final del laboratorio)
+```text
+.mvn/               # Wrapper de maven
+.vscode/            # Tareas de VS Code y scripts auxiliares para manejar ciclo de vida de los servicios
+docker/             # Servicios dependencias y sus configuraciones (grafana, keycloak, postgres, kafka, etc), Compose y Dockerfile
+platform/           # Servicios de plataforma (API Gateway, Eureka, Config Server y configuración compartida)
+services/           # Servicios de negocio (content-service, course-service, enrollment-service, etc)
+postman/            # Colección para recorrer las APIs
+pom.xml             # Maven principal multimódulo
+README.md           # Esta documentación
+```
 
-## Servicios de negocio
-
-| Servicio               | Puerto | Responsabilidad                                         |
-| ---------------------- | ------ | ------------------------------------------------------- |
-| `course-service`       | 8081   | Cursos, precios y estados (DRAFT/PUBLISHED/ARCHIVED)    |
-| `enrollment-service`   | 8082   | Inscripciones y orquestación del flujo completo         |
-| `payment-service`      | 8083   | Procesamiento de pagos simulado                         |
-| `user-service`         | 8084   | Registro de estudiantes y roles mínimos (STUDENT/ADMIN) |
-| `content-service`      | 8085   | Metadata flexible y archivos de cursos                  |
-| `notification-service` | 8086   | Notificaciones al estudiante                            |
-
-## Infraestructura y plataforma
-
-| Componente      | Puerto | Rol                                                                                        |
-| --------------- | ------ | ------------------------------------------------------------------------------------------ |
-| `postgres`      | 15432  | Persistencia relacional — una BD por servicio                                              |
-| `valkey`        | 6379   | Cache distribuida, base para locks y rate limiting                                         |
-| Resilience4j    | —      | Circuit breaker, retry con backoff, timeout, fallback                                      |
-| `kafka`         | 9092   | Bus de eventos — desacopla pagos y notificaciones                                          |
-| `keycloak`      | 8090   | Identity Provider — OAuth2/OIDC, usuarios, roles y tokens                                  |
-| OpenTelemetry   | —      | Trazas distribuidas (instrumentación)                                                      |
-| `prometheus`    | 9090   | Recolección de métricas                                                                    |
-| `grafana`       | 3000   | Dashboards — métricas, trazas, logs                                                        |
-| `tempo`         | 3200   | Backend de trazas distribuidas                                                             |
-| `loki`          | 3100   | Agregación de logs estructurados                                                           |
-| `docker`        | —      | Contenerización — multi-stage builds (compose + Dockerfile)                                |
-| `k8s`           | —      | Orquestación de contenedores en local (`kind`/`minikube`)                                  |
-| `minio`         | 9000   | Object storage para archivos y videos de cursos                                            |
-| `mongo`         | 27017  | Persistencia documental — content-service                                                  |
-| GitHub Actions  | —      | CI/CD — build, test, push de imágenes                                                      |
-| `vault`         | 8200   | Secrets management — secretos dinámicos con rotación                                       |
-| ArgoCD          | 80     | GitOps — sincroniza K8s con Git (manifests en `infrastructure/argocd`)                     |
-| Terraform       | —      | Infrastructure as Code — provisiona clúster y recursos (IaC en `infrastructure/terraform`) |
-| `api-gateway`   | 8080   | Punto de entrada único, routing, rate limiting                                             |
-| `discovery`     | 8761   | Service discovery — los servicios se registran por nombre                                  |
-| `config-server` | 8888   | Configuración centralizada (12-factor factor III)                                          |
-
-## Stack técnico
-
-| Componente       | Versión                    | Rol                                                  |
-| ---------------- | -------------------------- | ---------------------------------------------------- |
-| Java             | 21                         | Runtime                                              |
-| Spring Boot      | 4.0.6                      | Framework                                            |
-| Spring Framework | 7.0.7                      | Core                                                 |
-| Spring Cloud     | 2024.0.0                   | Service mesh (Gateway, Eureka, Config, LoadBalancer) |
-| Hibernate        | 7.x                        | ORM                                                  |
-| Spring Data JPA  | última compatible          | Persistencia relacional                              |
-| Flyway           | última compatible          | Migraciones de BD                                    |
-| Resilience4j     | última compatible          | Resiliencia (circuit breaker, retry, timeout)        |
-| Spring Kafka     | última compatible          | Integración con Kafka                                |
-| Spring Security  | última compatible          | Autenticación/autorización                           |
-| OpenTelemetry    | última compatible          | Instrumentación de trazas y métricas                 |
-| Micrometer       | última compatible          | Recolección de métricas                              |
-| Lombok           | última compatible          | Reducción de boilerplate                             |
-| Validation       | última compatible          | `@Valid`, `@NotBlank`, `@Size`, etc.                 |
-| PostgreSQL       | 17 (Docker)                | BD relacional                                        |
-| MongoDB          | 7.x (Docker)               | BD documental                                        |
-| Valkey           | 8.x (Docker)               | Cache distribuida y locks                            |
-| MinIO            | última compatible (Docker) | Object storage S3-compatible                         |
-| Apache Kafka     | 4.x (Docker)               | Message broker                                       |
-| Prometheus       | última compatible (Docker) | Recolección de métricas                              |
-| Grafana          | última compatible (Docker) | Dashboards y visualización                           |
-| Grafana Tempo    | última compatible (Docker) | Backend de trazas distribuidas                       |
-| Grafana Loki     | última compatible (Docker) | Agregación de logs                                   |
-| Keycloak         | 25.x (Docker)              | Identity Provider (OAuth2/OIDC)                      |
-| Docker           | última                     | Contenerización                                      |
-| Kubernetes       | 1.29+ (`kind`/`minikube`)  | Orquestación                                         |
-| Vault            | última compatible (Docker) | Secrets management                                   |
-| ArgoCD           | última compatible (Docker) | GitOps                                               |
-| Terraform        | 1.7+                       | Infrastructure as Code                               |
-| GitHub Actions   | nativa                     | CI/CD pipeline                                       |
 
 ## Ejecución local
 
 ### Prerrequisitos
 
-- Docker Desktop con Docker Compose v2.
-- Java 21 para el modo Maven/híbrido.
-- Copiar y completar `docker/.env.example` como `docker/.env`.
-- Puertos disponibles: `3000`, `4317`, `4318`, `8080–8086`, `8090`, `8761`, `8888`, `9090`, `15432` y `27017`.
-- Docker Desktop debe estar ejecutándose.
-- No es necesario instalar Maven: el proyecto incluye su wrapper: `mvnw`/`mvnw.cmd`.
-- VS Code es opcional; solo se necesita para levantar con la opción 3.
+- **Docker con Docker Compose v2.**
+- **Bash y `curl`.** En Windows, usar Git Bash; las tareas esperan Git instalado en `%ProgramFiles%\Git`.
+- **Java 21**, solo para el modo híbrido. Maven viene incluido mediante Maven Wrapper (`mvnw`).
+- **VS Code**, opcional para ejecutar las tareas del proyecto.
 
-### Opción 1: Docker completo
+### Preparación del entorno
 
-```powershell
-# Levantar todo el sistema
-docker compose -f docker/compose.yml --profile platform --profile apps up -d
+1. Iniciar Docker. Si se usa Docker Desktop, seleccionar el motor de contenedores Linux.
+2. Desde la raíz del repositorio, copiar el archivo de variables y completar los valores necesarios:
 
-# Construir todas las imágenes
-docker compose -f docker/compose.yml --profile platform --profile apps build
+   ```bash
+   cp docker/.env.example docker/.env
+   ```
 
-# Detener los contenedores
-docker compose -f docker/compose.yml down
+   Compose carga `docker/.env` por estar junto a `compose.yml`; las terminales Maven no lo cargan automáticamente.
+
+3. Verificar que estén disponibles los puertos: `3000`, `4317`, `4318`, `6379`, `8080–8087`, `8090`, `8761`, `8888`, `9090`, `9092`, `15432` y `27017`.
+
+### Correo para notificaciones
+
+#### Configurar remitente
+
+Para enviar correos con Gmail, configurar:
+
+- `MAIL_USERNAME`: correo del remitente.
+- `MAIL_PASSWORD`: [contraseña de aplicación de Google](https://support.google.com/mail/answer/185833?hl=es). Requiere verificación en dos pasos y que esta opción esté disponible en la cuenta.
+
+En modo **full**, definirlas en `docker/.env`. En modo **hybrid**, definirlas en el entorno de la terminal que inicia `notification-service` con Maven.
+
+#### Configurar destinatario
+
+El usuario debe registrarse en Keycloak con un correo válido al que tenga acceso: allí recibirá las notificaciones.
+
+### Iniciar y detener el entorno
+
+#### Perfiles por modo de ejecución
+
+Elegir un perfil según dónde se ejecutarán las aplicaciones:
+
+| Perfil | En Docker Compose | Con Maven |
+| --- | --- | --- |
+| `hybrid` | PostgreSQL, MongoDB, Redis, observabilidad, Keycloak, Kafka y Kafka UI | Plataforma y seis servicios de negocio |
+| `full` | Todo el sistema | — |
+
+Basta activar uno de los dos perfiles. Sin perfil, `up` no levanta servicios.
+
+#### Opción 1: Docker completo
+
+Ejecutar desde la raíz del proyecto:
+
+```bash
+# Construir y levantar todo
+docker compose -f docker/compose.yml --profile full up -d --build
+
+# Consultar estado y logs
+docker compose -f docker/compose.yml --profile full ps
+docker compose -f docker/compose.yml --profile full logs -f
+
+# Detener sin borrar los datos
+docker compose -f docker/compose.yml --profile full down
 ```
 
-### Opción 2: Docker + Maven
-- Primero levantar la infraestructura:
-```powershell
-docker compose -f docker/compose.yml up -d postgres mongo otel-lgtm keycloak
+Esperar que los servicios estén disponibles antes de probar las APIs. Si falla una descarga de Maven, reintentar el arranque; la caché conserva las dependencias descargadas.
+
+#### Opción 2: Docker + Maven
+
+Levantar las dependencias:
+
+```bash
+docker compose -f docker/compose.yml --profile hybrid up -d
 ```
 
-- Después iniciar la plataforma con Maven:
-```powershell
-.\mvnw.cmd spring-boot:run -pl platform/config-server
-.\mvnw.cmd spring-boot:run -pl platform/discovery
-.\mvnw.cmd spring-boot:run -pl platform/api-gateway
+Iniciar cada aplicación en una terminal separada, desde la raíz. Esperar el arranque de Config Server y Eureka antes de continuar:
+
+```bash
+bash ./mvnw spring-boot:run -pl platform/config-server
+bash ./mvnw spring-boot:run -pl platform/discovery
+bash ./mvnw spring-boot:run -pl platform/api-gateway
+bash ./mvnw spring-boot:run -pl services/course-service
+bash ./mvnw spring-boot:run -pl services/payment-service
+bash ./mvnw spring-boot:run -pl services/user-service
+bash ./mvnw spring-boot:run -pl services/notification-service
+bash ./mvnw spring-boot:run -pl services/enrollment-service
+bash ./mvnw spring-boot:run -pl services/content-service
 ```
 
-- Finalmente iniciar los servicios de negocio con Maven:
-```powershell
-.\mvnw.cmd spring-boot:run -pl services/course-service
-.\mvnw.cmd spring-boot:run -pl services/enrollment-service
-.\mvnw.cmd spring-boot:run -pl services/payment-service
-.\mvnw.cmd spring-boot:run -pl services/user-service
-.\mvnw.cmd spring-boot:run -pl services/content-service
-.\mvnw.cmd spring-boot:run -pl services/notification-service
+`docker/.env` solo se aplica a Compose. Para Maven, definir las variables en cada terminal; el correo actual requiere `MAIL_USERNAME` y `MAIL_PASSWORD`.
+
+#### Opción 3: tareas de VS Code
+
+1. Abrir la carpeta raíz de esta PoC en VS Code.
+2. Presionar **Ctrl+P** y escribir `task ` (con un espacio al final).
+3. Seleccionar la tarea:
+
+| Tarea | Acción |
+| --- | --- |
+| `Entorno: up full (todo en docker)` | Levanta todo en Docker. |
+| `Entorno: up hybrid (docker + maven)` | Levanta las dependencias en Docker y las aplicaciones con Maven. |
+| `Entorno: down full (todo en docker)` | Baja los contenedores del modo completo. |
+| `Entorno: down hybrid (docker + maven)` | Detiene las aplicaciones Java y baja sus dependencias Docker. |
+
+### Puntos de verificación
+
+#### Servicios y APIs
+
+| Recurso | Dirección local |
+| --- | --- |
+| API Gateway | [localhost:8080](http://localhost:8080) |
+| Catálogo público | [localhost:8080/courses](http://localhost:8080/courses) |
+| Eureka | [localhost:8761](http://localhost:8761) |
+| Keycloak | [localhost:8090](http://localhost:8090) |
+| Descubrimiento OIDC | [Configuración del realm](http://localhost:8090/realms/paideia/.well-known/openid-configuration) |
+| Grafana | [localhost:3000](http://localhost:3000) |
+| Prometheus | [localhost:9090](http://localhost:9090) |
+| Kafka UI | [localhost:8087](http://localhost:8087) |
+
+Usar `postman/paideia-poc-microservices-spring.postman_collection.json` para recorrer las APIs y contrastar sus solicitudes con los contratos actuales.
+
+#### Idempotencia de inscripciones
+
+`POST /enrollments` requiere `Idempotency-Key` con un UUID generado por el cliente. En Postman, definir `enrollment_idempotency_key` y conservarlo al reintentar; usar otro UUID para una inscripción nueva.
+
+- Mismo usuario, clave y datos: devuelve `201`, el mismo cuerpo y la ubicación de la inscripción original, sin volver a solicitar el pago ni publicar el evento.
+- Misma clave con otro curso, correo del usuario o cabecera `X-Payment-Simulation`: devuelve `409`. Omitir esa cabecera también cuenta como un valor distinto de enviarla explícitamente.
+- Petición en curso o con resultado incierto tras un fallo: devuelve `409` al reintentar. Verificar lo ocurrido antes de crear otra petición; no se recuperan automáticamente operaciones incompletas.
+- Redis no disponible al reservar: devuelve `503` sin iniciar la inscripción.
+
+La ventana es de 24 horas desde la primera reserva (`ENROLLMENT_IDEMPOTENCY_TTL`). Al expirar o perderse la clave termina esta protección. Las precondiciones que fallan antes de solicitar el pago liberan la reserva.
+
+Redis usa un volumen, AOF y `noeviction`. Esto no hace atómicos Redis, PostgreSQL, Kafka ni el pago HTTP; quedan pendientes la recuperación de fallos parciales y la idempotencia de Payments. En modo híbrido se conecta a `localhost:6379`; si se cambia el puerto, definir `REDIS_PORT` también en la terminal Maven.
+
+#### Validar la configuración de Compose
+
+Comprobar los dos perfiles sin iniciar contenedores:
+
+```bash
+docker compose -f docker/compose.yml --profile hybrid config --quiet
+docker compose -f docker/compose.yml --profile full config --quiet
 ```
 
-- Los procesos Maven deben ejecutarse en terminales separadas.
+#### Ejecutar las pruebas
 
-### Opción 3: Tasks VS Code
+Desde la raíz del proyecto:
 
-Abrir:
-
-```text
-Terminal → Run Task
+```bash
+bash ./mvnw test
 ```
 
-#### Docker completo
-
-```text
-0. ENTORNO · up (docker)
-```
-
-#### Docker + Maven
-
-```text
-0. ENTORNO · up (docker + mvn)
-```
-
-#### Reconstruir imágenes
-
-```text
-DOCKER · build all
-```
-
-#### Detener contenedores
-
-```text
-DOWN DOCKER COMPOSE
-```

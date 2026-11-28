@@ -26,9 +26,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponseDTO> handleValidation(MethodArgumentNotValidException ex, WebRequest request) {
-        List<FieldErrorDTO> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
-                .map(e -> new FieldErrorDTO(e.getField(), e.getDefaultMessage()))
-                .toList();
+        List<FieldErrorDTO> fieldErrors = ex.getBindingResult().getFieldErrors().stream().map(e -> new FieldErrorDTO(e.getField(), e.getDefaultMessage())).toList();
         return build(HttpStatus.valueOf(422), "Validation failed", request, fieldErrors);
     }
 
@@ -44,14 +42,11 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ErrorResponseDTO> build(HttpStatus status, String message, WebRequest request) {
-        return ResponseEntity.status(status).body(new ErrorResponseDTO(
-                Instant.now(), status.value(), status.getReasonPhrase(), message, getPath(request)));
+        return ResponseEntity.status(status).body(new ErrorResponseDTO(Instant.now(), status.value(), status.getReasonPhrase(), message, getPath(request)));
     }
 
-    private ResponseEntity<ErrorResponseDTO> build(
-            HttpStatus status, String message, WebRequest request, List<FieldErrorDTO> fieldErrors) {
-        return ResponseEntity.status(status).body(new ErrorResponseDTO(
-                Instant.now(), status.value(), status.getReasonPhrase(), message, getPath(request), fieldErrors));
+    private ResponseEntity<ErrorResponseDTO> build(HttpStatus status, String message, WebRequest request, List<FieldErrorDTO> fieldErrors) {
+        return ResponseEntity.status(status).body(new ErrorResponseDTO(Instant.now(), status.value(), status.getReasonPhrase(), message, getPath(request), fieldErrors));
     }
 
     private String getPath(WebRequest request) {

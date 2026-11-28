@@ -10,17 +10,13 @@ import jakarta.validation.constraints.Size;
 
 public record CourseRequestDTO(
 
-        @NotBlank
-        @Size(max = 200)
-        String title,
+        @NotBlank @Size(max = 200) String title,
 
         String description,
 
-        @NotNull
-        @DecimalMin(value = "0.00", message = "El precio no puede ser negativo")
-        BigDecimal price,
+        @NotNull @DecimalMin(value = "0.00", message = "El precio no puede ser negativo") BigDecimal price,
 
-        @NotNull
-        CourseStatus status
+        @NotNull CourseStatus status
 
-) {}
+) {
+}

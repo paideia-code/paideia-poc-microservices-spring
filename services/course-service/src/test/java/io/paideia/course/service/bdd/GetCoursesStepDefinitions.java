@@ -42,25 +42,14 @@ public class GetCoursesStepDefinitions {
 
     @Given("existen cursos registrados")
     public void existenCursosRegistrados() {
-        CourseEntity published = CourseEntity.builder()
-                .id(UUID.fromString("11111111-0000-0000-0000-000000000101"))
-                .title("Introducción a Java")
-                .description("Curso publicado disponible para inscripción.")
-                .price(new BigDecimal("50.00"))
-                .status(CourseStatus.PUBLISHED)
-                .build();
+        CourseEntity published = CourseEntity.builder().id(UUID.fromString("11111111-0000-0000-0000-000000000101")).title("Introducción a Java")
+                .description("Curso publicado disponible para inscripción.").price(new BigDecimal("50.00")).status(CourseStatus.PUBLISHED).build();
 
-        CourseEntity archived = CourseEntity.builder()
-                .id(UUID.fromString("11111111-0000-0000-0000-000000000102"))
-                .title("Java legacy")
-                .description("Curso retirado de la oferta activa.")
-                .price(new BigDecimal("25.00"))
-                .status(CourseStatus.ARCHIVED)
-                .build();
+        CourseEntity archived = CourseEntity.builder().id(UUID.fromString("11111111-0000-0000-0000-000000000102")).title("Java legacy").description("Curso retirado de la oferta activa.")
+                .price(new BigDecimal("25.00")).status(CourseStatus.ARCHIVED).build();
 
         var pageable = PageRequest.of(0, 20);
-        when(courseRepository.findAll(pageable))
-                .thenReturn(new PageImpl<>(List.of(published, archived), pageable, 2));
+        when(courseRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(published, archived), pageable, 2));
     }
 
     @When("cualquier actor consulta los cursos")
@@ -75,12 +64,8 @@ public class GetCoursesStepDefinitions {
     @Then("la plataforma muestra la lista de cursos con su estado")
     public void laPlataformaMuestraLaListaDeCursosConSuEstado() {
         assertThat(error).isNull();
-        assertThat(response.getContent())
-                .extracting(CourseResponseDTO::status)
-                .containsExactly(CourseStatus.PUBLISHED, CourseStatus.ARCHIVED);
-        assertThat(response.getContent())
-                .extracting(CourseResponseDTO::title)
-                .containsExactly("Introducción a Java", "Java legacy");
+        assertThat(response.getContent()).extracting(CourseResponseDTO::status).containsExactly(CourseStatus.PUBLISHED, CourseStatus.ARCHIVED);
+        assertThat(response.getContent()).extracting(CourseResponseDTO::title).containsExactly("Introducción a Java", "Java legacy");
         assertThat(response.getTotalElements()).isEqualTo(2);
         assertThat(response.getNumber()).isZero();
         assertThat(response.getSize()).isEqualTo(20);

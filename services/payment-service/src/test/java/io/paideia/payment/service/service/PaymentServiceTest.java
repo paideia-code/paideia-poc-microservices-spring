@@ -56,9 +56,7 @@ class PaymentServiceTest {
 
     @Test
     void processRejectsUnsupportedSimulationHeader() {
-        assertThatThrownBy(() -> paymentService.process(
-                new PaymentRequestDTO(new BigDecimal("49.99")), "PENDING"))
-                .isInstanceOf(InvalidPaymentSimulationException.class);
+        assertThatThrownBy(() -> paymentService.process(new PaymentRequestDTO(new BigDecimal("49.99")), "PENDING")).isInstanceOf(InvalidPaymentSimulationException.class);
     }
 
     private void givenPaymentIsSaved() {

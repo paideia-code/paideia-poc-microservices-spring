@@ -31,16 +31,13 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(InvalidContentUploadException.class)
-    public ResponseEntity<ErrorResponseDTO> handleInvalidUpload(
-            InvalidContentUploadException ex, WebRequest request) {
+    public ResponseEntity<ErrorResponseDTO> handleInvalidUpload(InvalidContentUploadException ex, WebRequest request) {
         return build(HttpStatus.valueOf(422), ex.getMessage(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponseDTO> handleValidation(MethodArgumentNotValidException ex, WebRequest request) {
-        List<FieldErrorDTO> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
-                .map(e -> new FieldErrorDTO(e.getField(), e.getDefaultMessage()))
-                .toList();
+        List<FieldErrorDTO> fieldErrors = ex.getBindingResult().getFieldErrors().stream().map(e -> new FieldErrorDTO(e.getField(), e.getDefaultMessage())).toList();
         return build(HttpStatus.valueOf(422), "Validation failed", request, fieldErrors);
     }
 
@@ -81,14 +78,11 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ErrorResponseDTO> build(HttpStatus status, String message, WebRequest request) {
-        return ResponseEntity.status(status).body(new ErrorResponseDTO(
-                Instant.now(), status.value(), status.getReasonPhrase(), message, path(request)));
+        return ResponseEntity.status(status).body(new ErrorResponseDTO(Instant.now(), status.value(), status.getReasonPhrase(), message, path(request)));
     }
 
-    private ResponseEntity<ErrorResponseDTO> build(
-            HttpStatus status, String message, WebRequest request, List<FieldErrorDTO> fieldErrors) {
-        return ResponseEntity.status(status).body(new ErrorResponseDTO(
-                Instant.now(), status.value(), status.getReasonPhrase(), message, path(request), fieldErrors));
+    private ResponseEntity<ErrorResponseDTO> build(HttpStatus status, String message, WebRequest request, List<FieldErrorDTO> fieldErrors) {
+        return ResponseEntity.status(status).body(new ErrorResponseDTO(Instant.now(), status.value(), status.getReasonPhrase(), message, path(request), fieldErrors));
     }
 
     private String path(WebRequest request) {

@@ -955,6 +955,11 @@
                 "key": "X-Payment-Simulation",
                 "value": "REJECTED",
                 "disabled": true
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{enrollment_idempotency_key}}",
+                "description": "UUID fijo para todos los reintentos de una inscripción; cambiarlo para una operación nueva."
               }
             ],
             "body": {

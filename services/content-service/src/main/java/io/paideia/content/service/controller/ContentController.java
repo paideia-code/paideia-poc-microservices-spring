@@ -34,13 +34,15 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class ContentController {
 
-    private static final TypeReference<Map<String, Object>> METADATA_TYPE = new TypeReference<>() {};
+    private static final TypeReference<Map<String, Object>> METADATA_TYPE = new TypeReference<>() {
+    };
 
     private final ContentService contentService;
     private final ObjectMapper objectMapper;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ContentResponseDTO> create(@RequestParam UUID courseId, @RequestParam(required = false) String description, @RequestParam(required = false) String metadata, @RequestPart("file") MultipartFile file) {
+    public ResponseEntity<ContentResponseDTO> create(@RequestParam UUID courseId, @RequestParam(required = false) String description, @RequestParam(required = false) String metadata,
+            @RequestPart("file") MultipartFile file) {
         ContentResponseDTO response = contentService.create(toCommand(courseId, description, metadata, file));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().build().toUri();
         return ResponseEntity.created(location).body(response);
@@ -48,13 +50,7 @@ public class ContentController {
 
     private ContentUploadCommand toCommand(UUID courseId, String description, String metadata, MultipartFile file) {
         try {
-            return new ContentUploadCommand(
-                    courseId,
-                    filename(file),
-                    contentType(file),
-                    file.getBytes(),
-                    description,
-                    metadata(metadata));
+            return new ContentUploadCommand(courseId, filename(file), contentType(file), file.getBytes(), description, metadata(metadata));
         } catch (IOException ex) {
             throw new InvalidContentUploadException("Could not read content file");
         }
@@ -74,16 +70,12 @@ public class ContentController {
 
     private String filename(MultipartFile file) {
         String originalFilename = file.getOriginalFilename();
-        return originalFilename == null || originalFilename.isBlank()
-                ? "content"
-                : originalFilename;
+        return originalFilename == null || originalFilename.isBlank() ? "content" : originalFilename;
     }
 
     private String contentType(MultipartFile file) {
         String contentType = file.getContentType();
-        return contentType == null || contentType.isBlank()
-                ? MediaType.APPLICATION_OCTET_STREAM_VALUE
-                : contentType;
+        return contentType == null || contentType.isBlank() ? MediaType.APPLICATION_OCTET_STREAM_VALUE : contentType;
     }
 
     @GetMapping
@@ -94,9 +86,7 @@ public class ContentController {
     @GetMapping("/{id}/file")
     public ResponseEntity<byte[]> download(@PathVariable UUID id) {
         ContentEntity content = contentService.findDownloadable(id);
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(content.getContentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + content.getFilename() + "\"")
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(content.getContentType())).header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + content.getFilename() + "\"")
                 .body(content.getFileBytes());
     }
 }

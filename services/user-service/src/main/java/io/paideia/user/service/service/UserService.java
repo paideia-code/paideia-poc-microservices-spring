@@ -23,23 +23,19 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserResponseDTO findById(UUID keycloakId) {
-        return userRepository.findById(keycloakId)
-                .map(userMapper::toResponse)
-                .orElseThrow(() -> new UserNotFoundException(keycloakId));
+        return userRepository.findById(keycloakId).map(userMapper::toResponse).orElseThrow(() -> new UserNotFoundException(keycloakId));
     }
 
     @Transactional
     public UserResponseDTO getOrCreate(UUID keycloakId, String displayName) {
-        return userRepository.findById(keycloakId)
-                .map(entity -> {
-                    log.debug("event=user.profile.found userId={}", keycloakId);
-                    return userMapper.toResponse(entity);
-                })
-                .orElseGet(() -> {
-                    UserEntity saved = userRepository.save(userMapper.toEntity(keycloakId, displayName));
-                    log.info("event=user.profile.created userId={}", saved.getKeycloakId());
-                    return userMapper.toResponse(saved);
-                });
+        return userRepository.findById(keycloakId).map(entity -> {
+            log.debug("event=user.profile.found userId={}", keycloakId);
+            return userMapper.toResponse(entity);
+        }).orElseGet(() -> {
+            UserEntity saved = userRepository.save(userMapper.toEntity(keycloakId, displayName));
+            log.info("event=user.profile.created userId={}", saved.getKeycloakId());
+            return userMapper.toResponse(saved);
+        });
     }
 
     @Transactional
@@ -50,5 +46,5 @@ public class UserService {
         log.info("event=user.profile.updated userId={}", saved.getKeycloakId());
         return userMapper.toResponse(saved);
     }
-   
+
 }

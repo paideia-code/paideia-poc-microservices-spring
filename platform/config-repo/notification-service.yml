@@ -29,14 +29,16 @@ spring:
     consumer:
       group-id: ${KAFKA_CONSUMER_GROUP:notification-service}
       auto-offset-reset: earliest
+      enable-auto-commit: false
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-      properties:
-        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.StringDeserializer
-        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
-        "[spring.json.value.default.type]": io.paideia.notification.service.service.events.EnrollmentCreatedEvent
-        "[spring.json.trusted.packages]": io.paideia.events
-        "[spring.json.use.type.headers]": false
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      ack-mode: record
+      observation-enabled: true
 
 server:
   port: ${NOTIFICATION_SERVICE_PORT:8086}

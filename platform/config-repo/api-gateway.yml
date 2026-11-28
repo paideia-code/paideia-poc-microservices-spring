@@ -15,10 +15,6 @@ spring:
               uri: lb://user-service
               predicates:
                 - Path=/users/**
-            - id: enrollment-service
-              uri: lb://enrollment-service
-              predicates:
-                - Path=/enrollments/**
             - id: content-service
               uri: lb://content-service
               predicates:
@@ -31,3 +27,12 @@ spring:
               uri: lb://payment-service
               predicates:
                 - Path=/payments/**
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+gateway:
+  rate-limit:
+    capacity: 5
+    period: 10s
