@@ -1,0 +1,75 @@
+box "enrollment-service" #EEF
+  participant "EnrollmentService" as ES
+  participant "EnrollmentOutboxWriter" as OW
+  participant "OutboxPublisher\n@Scheduled 2s" as OP
+end box
+box "PostgreSQL enrollment" #F5F5F5
+  database "enrollments" as EDB
+  database "outbox_events" as OB
+end box
+queue "enrollment.events" as K
+box "notification-service" #EFE
+  participant "DefaultErrorHandler\n(backoff 2s x2 + DLT)" as EH
+  participant "EnrollmentEventConsumer\n@KafkaListener" as NC
+  participant "NotificationService" as NSV
+end box
+box "PostgreSQL notification" #F5F5F5
+  database "processed_enrollment_events" as PE
+  database "notifications" as NDB
+end box
+participant "SMTP" as M
+queue "enrollment.events\n.notification.dlt" as DLT
+
+group @Transactional
+  ES -> EDB : INSERT EnrollmentEntity
+  ES -> OW : EnrollmentCreatedEvent
+  OW -> OB : INSERT OutboxEventEntity\n(payload EnrollmentCreatedEvent, published_at = null)
+end
+loop cada 2s
+  OP -> OB : SELECT pendientes (top 10)
+  OP -> K : send(key=enrollmentId, value=payload)
+  OP -> OB : UPDATE published_at = now()
+end
+note right of OP : no atómico Postgres con Kafka:\npuede reenviar (at-least-once)\nel consumidor debe deduplicar
+
+K -> EH : registro (String, offset N)
+loop intento 1..3 (espera 2s entre intentos)
+  EH -> NC : consume(payload: String)
+  group @Transactional
+    NC -> NC : readEvent(payload)\nObjectMapper -> EnrollmentCreatedEvent
+    alt JSON roto o faltan ids
+      NC --> EH : InvalidEnrollmentEventException
+    else evento válido
+      NC -> PE : registerEvent(eventId)\nINSERT eventId (PK)
+      alt 0 filas: ya existía
+        NC -> NC : log duplicate, return (OK)
+      else 1 fila: nuevo
+        NC -> NSV : create(dto, studentId, email)
+        alt falta email
+          NSV --> NC : InvalidNotificationException
+        else email OK
+          NSV -> NDB : INSERT notification
+          NSV -> M : send mail
+          alt OK
+            NSV -> NDB : status = SENT
+          else MailException
+            NSV --> NC : NotificationDeliveryException
+          end
+        end
+      end
+    end
+  end
+  note right of NC : si hay excepción: ROLLBACK\n(se borra eventId y notification)
+end
+
+alt terminó OK
+  EH -> K : commit offset N
+else Invalid* (no reintentable)
+  EH -> DLT : publica de inmediato (acks=all)\n+ headers: excepción, tópico, offset
+  EH -> K : commit offset N
+else NotificationDelivery... tras 3 intentos
+  EH -> DLT : publica (acks=all) + headers
+  EH -> K : commit offset N
+else falla publicar en DLT
+  EH -> EH : no commit -> se reentrega N
+end
